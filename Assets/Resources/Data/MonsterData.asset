@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8f451c593d304f779a31705d6ea0ef63, type: 3}
   m_Name: MonsterData
   m_EditorClassIdentifier: Assembly-CSharp::MonsterDataSO
-  detectRange: 5
-  chaseRange: 2.5
+  detectRange: 15
+  aggroRange: 10
   attackRange: 1.5
+  monsterAttackType: 0

@@ -1,39 +1,44 @@
 using UnityEngine;
 
-public class AttackState<TEntity> : BaseMachineState<TEntity> where TEntity : MonoBehaviour
+public class AttackState<TEntity> : BaseMachineState<TEntity> where TEntity : IAttacker, IEntity
 {
     private float _attackElapsed = 0;
-    private IAttacker _attackable;
-
-    protected override void Initialize()
-    {
-        Owner.TryGetComponent(out _attackable);   
-    }
+    private readonly int AttackAnimatorHash = Animator.StringToHash("Attack 01");
 
     public override void Enter()
     {
-        _attackElapsed = _attackable.Data.AttackInterval;
+        _attackElapsed = Entity.CombatData.AttackInterval;
+        Entity.Animator.CrossFadeInFixedTime(AttackAnimatorHash, CrossFadeDuration);
+        Entity.PrepareAttack();
     }
 
     public override void Update()
     {
-        if (_attackable.Target.IsDead)
+        if (Entity.Target.IsDead)
         {
             return;
         }
         
-        if (_attackElapsed >= _attackable.Data.AttackInterval)
+        float normalizedTime = GetNormalizedTime(Entity.Animator, "Attack");
+        if (normalizedTime >= 1.0f && _attackElapsed >= Entity.CombatData.AttackInterval)
         {
+            StartAttack();
             _attackElapsed = 0;
-            _attackable.Attack();
         }
     
-        _attackable.Transform.LookAt(_attackable.Target.Transform);
+        Entity.Transform.LookAt(Entity.Target.Position);
         _attackElapsed += Time.deltaTime;
+    }
+
+    private void StartAttack()
+    {
+        Entity.Animator.CrossFadeInFixedTime(AttackAnimatorHash, CrossFadeDuration);
+        Entity.Attack();
     }
 
     public override void Exit()
     {
         _attackElapsed = 0;
+        Entity.EndAttack();
     }
 }

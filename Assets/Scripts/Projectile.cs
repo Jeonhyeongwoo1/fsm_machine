@@ -14,7 +14,7 @@ public class Projectile : MonoBehaviour
     public void Initialize(IAttacker owner)
     {
         _owner = owner;
-        _target = owner.Target.TargetPoint;
+        // _target = owner.Target.TargetPoint;
     }
 
     public void Shoot()

@@ -8,6 +8,7 @@ public class InputActionSO : ScriptableObject, InputSystem_Actions.IPlayerAction
     public event Action<Vector2> MoveEvent;
     public event Action<Vector2> DragEvent;
     public event Action<float> ZoomEvent;
+    public event Action AttackEvent;
     
     private InputSystem_Actions _inputAction;
 
@@ -41,6 +42,11 @@ public class InputActionSO : ScriptableObject, InputSystem_Actions.IPlayerAction
     {
         ZoomEvent?.Invoke(context.ReadValue<float>());
     }
+    
+    public void OnAttack(InputAction.CallbackContext context)
+    {
+        AttackEvent?.Invoke();
+    }
 
     #region NotUseCallback
 
@@ -48,9 +54,6 @@ public class InputActionSO : ScriptableObject, InputSystem_Actions.IPlayerAction
     {
     }
 
-    public void OnAttack(InputAction.CallbackContext context)
-    {
-    }
 
     public void OnInteract(InputAction.CallbackContext context)
     {

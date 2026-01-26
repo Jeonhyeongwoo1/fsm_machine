@@ -1,32 +1,50 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+public class Transition<T>
+{
+    public IState<T> FromState { get; private set; }
+    public IState<T> ToState { get; private set; }
+    public Func<bool> Condition { get; private set; } // 전이 조건
+
+    public Transition(IState<T> fromState, IState<T> toState, Func<bool> condition)
+    {
+        FromState = fromState;
+        ToState = toState;
+        Condition = condition;
+    }
+}
 
 public class MachineStateBehaviour<T>
 {
     public T Owner { get; private set; }
 
     //Layer, State
-    private Dictionary<int, List<StateData>> _machineStateDict = new();
-    private Dictionary<int, IState<T>> _currentStateDict = new();
-    private Dictionary<Type, IState<T>> _stateCacheDict = new Dictionary<Type, IState<T>>();
+    private Dictionary<Type, IState<T>> _stateCacheDict = new();
+    private Dictionary<int, Dictionary<Type, StateNode>> _stateNodeDict = new();
+    private Dictionary<int, StateNode> _currentStateNodeDict = new();
     
     private SortedSet<int> _layerSet = new SortedSet<int>();
     private Action<IState<T>> _onChangeStateAction;
     
-    class StateData
+    class StateNode
     {
-        public IState<T> FromState { get; private set; }
-        public IState<T> ToState { get; private set; }
-        public Func<bool> Action { get; private set; }
+        public IState<T> State { get; private set; }
         public int Layer { get; private set; }
-        public bool CanChangeState => Action.Invoke(); 
-        
-        public StateData(IState<T> fromState, IState<T> toState, Func<bool> action, int layer)
+        public List<Transition<T>> TransitionList { get; private set; }
+
+        public StateNode(IState<T> state, int layer)
         {
-            FromState = fromState;
-            ToState = toState;
-            Action = action;
+            State = state;
             Layer = layer;
+            TransitionList = new List<Transition<T>>();
+        }
+
+        public void AddTransition(Transition<T> transition)
+        {
+            TransitionList.Add(transition);
         }
     }
     
@@ -42,90 +60,97 @@ public class MachineStateBehaviour<T>
     {
         foreach (int layer in _layerSet)
         {
-            if (!_currentStateDict.TryGetValue(layer, out IState<T> currentState)
-                || !_machineStateDict.TryGetValue(layer, out List<StateData> states))
+            if (_currentStateNodeDict.TryGetValue(layer, out StateNode stateNode))
             {
-                continue;
-            }
-            
-            bool hasTransition = false;
-            foreach (StateData stateData in states)
-            {
-                //상태 전이
-                if (stateData.CanChangeState && stateData.FromState == currentState)
+                bool hasTransition = false;
+                foreach (Transition<T> transition in stateNode.TransitionList)
                 {
-                    hasTransition = true;
-                    ChangeState(stateData.FromState, stateData.ToState, layer);
-                    break;
+                    if (transition.Condition())
+                    {
+                        Type toStateType = transition.ToState.GetType();
+                        if (_stateNodeDict[layer].TryGetValue(toStateType, out StateNode nextNode))
+                        {
+                            hasTransition = true;
+                            ChangeState(nextNode, layer);
+                        }
+                    }
                 }
-            }
 
-            if (!hasTransition)
-            {
-                currentState.Update();
+                if (!hasTransition)
+                {
+                    stateNode.State.Update();
+                }
             }
         }
     }
 
-    public void ChangeState(IState<T> fromState, IState<T> toState, int layer)
+    private void ChangeState(StateNode stateNode, int layer)
     {
-        fromState?.Exit();
-        _currentStateDict[layer] = toState;
-        toState.Enter();
-        _onChangeStateAction?.Invoke(toState);
+        StateNode prevStatData = _currentStateNodeDict[layer];
+        prevStatData?.State?.Exit();
+        
+        _currentStateNodeDict[layer] = stateNode;
+        stateNode.State.Enter();
+        
+        _onChangeStateAction?.Invoke(stateNode.State);
     }
 
-    public void AddState<FromState, ToState>(Func<bool> action, int layer = 0)
+    public void AddState<TState>(int layer = 0) where TState : IState<T>, new()
+    {
+        _layerSet.Add(layer);
+
+        var newState = CreateOrGetState<TState>();
+        if (!_stateNodeDict.TryGetValue(layer, out var stateNodeDict))
+        {
+            _stateNodeDict.Add(layer, stateNodeDict = new Dictionary<Type, StateNode>());
+        }
+
+        stateNodeDict[typeof(TState)] = new StateNode(newState, layer);
+    }
+    
+    public void AddTransition<FromState, ToState>(Func<bool> condition, int layer = 0)
         where FromState : IState<T>, new()
         where ToState : IState<T>, new()
     {
-        if (!_layerSet.Contains(layer))
+        var fromState = CreateOrGetState<FromState>();
+        var toState = CreateOrGetState<ToState>();
+        
+        if (!_stateNodeDict.TryGetValue(layer, out var stateNodeDict))
         {
-            _layerSet.Add(layer);
+            return;
         }
 
-        var from = CreateOrGetState<FromState>();
-        var to = CreateOrGetState<ToState>();
-        from.Initialize(Owner);
-        to.Initialize(Owner);
-        
-        StateData stateData = new StateData(from, to, action, layer);
-        if (!_machineStateDict.ContainsKey(layer))
+        if (stateNodeDict.TryGetValue(typeof(FromState), out StateNode stateNode))
         {
-            _machineStateDict.Add(layer, new List<StateData>());
+            stateNode.AddTransition(new Transition<T>(fromState, toState, condition));
         }
-        _machineStateDict.TryGetValue(layer, out var list);
-
-        if (!_currentStateDict.ContainsKey(layer))
-        {
-            _currentStateDict.Add(layer, from);
-        }
-        
-        list ??= new List<StateData>();
-        list.Add(stateData);
     }
-
-    public void AddCompletionState()
+    
+    public void SetStartState<TState>(int layer = 0) where TState : IState<T>
     {
-        foreach (int layer in _layerSet)
+        if (_stateNodeDict.TryGetValue(layer, out var layerDict) &&
+            layerDict.TryGetValue(typeof(TState), out StateNode startNode))
         {
-            if (_currentStateDict.TryGetValue(layer, out IState<T> currentState))
-            {
-                currentState.Enter();
-            }
+            _currentStateNodeDict[layer] = startNode;
+            startNode.State.Enter();
         }
     }
-
-    protected virtual void Initialize() { }
-    protected virtual void AddStates() { }
-
+    
     private IState<T> CreateOrGetState<TState>() where TState : IState<T>, new()
     {
-        if (!_stateCacheDict.TryGetValue(typeof(TState), out var data))
+        if (!_stateCacheDict.TryGetValue(typeof(TState), out IState<T> state))
         {
-            _stateCacheDict[typeof(TState)] = data = new TState();
+            var newState = Activator.CreateInstance<TState>();
+            newState.Initialize(this, Owner);
+            state = newState;
+            
+            Type type = typeof(TState);
+            _stateCacheDict.Add(type, newState);
         }
 
-        return data;
+        return state;
     }
+    
+    protected virtual void Initialize() { }
+    protected virtual void AddStates() { }
 }

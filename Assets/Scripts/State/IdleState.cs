@@ -1,34 +1,22 @@
 using UnityEngine;
-using UnityEngine.AI;
 
-public class IdleState<TEntity> : BaseMachineState<TEntity> where TEntity : MonoBehaviour
+public class IdleState<TEntity> : BaseMachineState<TEntity> where TEntity : IEntity
 {
-    private NavMeshAgent _agent;
-    private IAttacker _attackable;
-    private Animator _animator;
-    private readonly int MoveAnimatorHash = Animator.StringToHash("IsMove");
+    private readonly int IdleHash = Animator.StringToHash("Idle");
     
-    protected override void Initialize()
-    {  
-        Owner.TryGetComponent(out _animator);
-        Owner.TryGetComponent(out _agent);
-        Owner.TryGetComponent(out _attackable);
-    }
-
     public override void Enter()
     {
-        bool isOriginPosition = (_attackable.Transform.position - _attackable.OriginPosition).sqrMagnitude > 0.1f;
-        _agent.isStopped = !isOriginPosition;
+        // bool isOriginPosition = (_attackable.Transform.position - _attackable.OriginPosition).sqrMagnitude > 0.1f;
+        Entity.Animator.CrossFadeInFixedTime(IdleHash, CrossFadeDuration);
     }
 
     public override void Update()
     {
-        bool isFarFromOrigin = (_attackable.Transform.position - _attackable.OriginPosition).sqrMagnitude > 0.1f;
-        _animator.SetBool(MoveAnimatorHash, isFarFromOrigin);
-        if (isFarFromOrigin)
-        {
-            _agent.SetDestination(_attackable.OriginPosition);
-        }
+        // bool isFarFromOrigin = (_attackable.Transform.position - _attackable.OriginPosition).sqrMagnitude > 0.1f;
+        // if (isFarFromOrigin)
+        // {
+        //     _agent.SetDestination(_attackable.OriginPosition);
+        // }
     }
 
     public override void Exit()
