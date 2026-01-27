@@ -1,14 +1,22 @@
 using UnityEngine;
 
-public class PlayerAttackState<TEntity> : BaseMachineState<TEntity> where TEntity : Player
+public class PlayerAttackState : BaseMachineState<Entity>
 {
+    private PlayerMovement _movement;
+    
     private float _attackElapsed = 0;
     private readonly int AttackAnimatorHash = Animator.StringToHash("Attack 01");
 
+    protected override void Initialize()
+    {
+        base.Initialize();
+
+        _movement = Entity.GetComponentInChildren<PlayerMovement>();
+    }
+
     public override void Enter()
     {
-        Entity.Movement.Activate(false);
-        
+        _movement.Activate(false);
         _attackElapsed = Entity.CombatData.AttackInterval;
         Entity.Animator.CrossFadeInFixedTime(AttackAnimatorHash, CrossFadeDuration);
         Entity.PrepareAttack();

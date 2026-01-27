@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class IdleState<TEntity> : BaseMachineState<TEntity> where TEntity : IEntity
+public class IdleState : BaseMachineState<Entity>
 {
     private readonly int IdleHash = Animator.StringToHash("Idle");
     

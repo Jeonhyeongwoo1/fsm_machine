@@ -4,7 +4,7 @@ using UnityEngine;
 [RequireComponent(typeof(CapsuleCollider))]
 public abstract class Entity : MonoBehaviour, IAttacker, IEntity, ITargetable
 {
-    public ITargetable Target { get; }
+    public virtual ITargetable Target { get; }
     public CombatStatSO CombatData => _combatStatData;
     public Weapon Weapon => _weapon;
     public Animator Animator => _animator;
@@ -33,7 +33,11 @@ public abstract class Entity : MonoBehaviour, IAttacker, IEntity, ITargetable
         _health.Initialize(_combatStatData.MaxHp);
     }
 
-    protected virtual void Start() { }
+    protected virtual void Start()
+    {
+        AddStates();
+        AddTransition();
+    }
 
     protected virtual void Update()
     {
@@ -51,8 +55,7 @@ public abstract class Entity : MonoBehaviour, IAttacker, IEntity, ITargetable
         _health.OnTakeDamage -= OnTakeDamage;
         _health.OnDie -= OnDead;
     }
-
-
+    
     public virtual void PrepareAttack()
     {
         Weapon.SetAttack(true);

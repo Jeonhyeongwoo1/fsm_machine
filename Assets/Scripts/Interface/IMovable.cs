@@ -7,4 +7,5 @@ public interface IMovable
     public Rigidbody Rigidbody { get; }
     public MovementData MovementData { get; }
     public PlayerMovement Movement { get; }
+    public Animator Animator { get; }
 }

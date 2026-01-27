@@ -4,9 +4,9 @@ using UnityEngine;
 public class Weapon : MonoBehaviour
 {
     public bool IsOn { get; set; }
-    private IEntity _owner;
+    private Entity _owner;
 
-    public void SetAttackData(IEntity owner)
+    public void SetAttackData(Entity owner)
     {
         _owner = owner;
     }
@@ -18,18 +18,17 @@ public class Weapon : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!IsOn)
+        if (!IsOn || !other.CompareTag("Entity"))
         {
             return;
         }
         
-        if (other.transform == _owner.Transform)
+        if (other.transform == _owner.Transform || other.transform == transform)
         {
             return;
         }
 
-        other.TryGetComponent(out ITargetable targetable);
-        _owner.Transform.TryGetComponent(out IAttacker attacker);
-        targetable.TakeDamage(attacker);
+        other.TryGetComponent(out Entity entity);
+        entity.TakeDamage(_owner);
     }
 }

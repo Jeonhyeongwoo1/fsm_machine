@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class AttackState<TEntity> : BaseMachineState<TEntity> where TEntity : IAttacker, IEntity
+public class EntityAttackState : BaseMachineState<Entity>
 {
     private float _attackElapsed = 0;
     private readonly int AttackAnimatorHash = Animator.StringToHash("Attack 01");

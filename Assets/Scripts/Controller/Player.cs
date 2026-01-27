@@ -55,19 +55,26 @@ public class Player : Entity, IMovable
 
     protected override void AddStates()
     {
-        // _fsm.AddTransition<IdleState<Player>, LocomotionState<Player>>(() =>
-        //     MovementDirection != Vector2.zero);
-        // _fsm.AddTransition<LocomotionState<Player>, IdleState<Player>>(() =>
-        //     MovementDirection == Vector2.zero);
-        // _fsm.AddTransition<PlayerAttackState<Player>, IdleState<Player>>(() =>
-        //     IsAttackedFinished && MovementDirection == Vector2.zero);
-        // _fsm.AddTransition<PlayerAttackState<Player>, LocomotionState<Player>>(() =>
-        //     IsAttackedFinished && MovementDirection != Vector2.zero);
+        base.AddStates();
+        
+        _fsm.AddState<LocomotionState>();
+        _fsm.AddState<PlayerAttackState>();
+        _fsm.AddState<IdleState>();
+        
+        _fsm.SetStartState<IdleState>();
     }
 
     protected override void AddTransition()
     {
         base.AddTransition();
+        _fsm.AddTransition<IdleState, LocomotionState>(() =>
+            MovementDirection != Vector2.zero);
+        _fsm.AddTransition<LocomotionState, IdleState>(() =>
+            MovementDirection == Vector2.zero);
+        _fsm.AddTransition<PlayerAttackState, IdleState>(() =>
+            IsAttackedFinished && MovementDirection == Vector2.zero);
+        _fsm.AddTransition<PlayerAttackState, LocomotionState>(() =>
+            IsAttackedFinished && MovementDirection != Vector2.zero);
     }
 
     public override void PrepareAttack()

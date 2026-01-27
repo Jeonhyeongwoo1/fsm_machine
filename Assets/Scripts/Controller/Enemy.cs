@@ -14,14 +14,13 @@ public class Enemy : Entity
 {
     public bool IsDetected =>
         (Player.transform.position - transform.position).sqrMagnitude < math.pow(_monsterData.detectRange, 2);
-
     public bool CanChaseTarget =>
         (Player.transform.position - transform.position).sqrMagnitude < math.pow(_monsterData.aggroRange, 2);
-
     public bool CanAttack =>
         (Player.transform.position - transform.position).sqrMagnitude < math.pow(_monsterData.attackRange, 2) &&
         CanChaseTarget;
-
+    public override ITargetable Target => Player;
+    
     public Player Player { get; private set; }
 
     [SerializeField] private MonsterDataSO _monsterData;
@@ -40,22 +39,28 @@ public class Enemy : Entity
         Debug.Log($"Enemy Changed State : {toState.GetType().Name}");
     }
 
-    // private void AddTransition()
-    // {
-    //     _fsm.AddTransition<IdleState<Enemy>, DetectState<Enemy>>(() => IsDetected);
-    //     _fsm.AddTransition<DetectState<Enemy>, IdleState<Enemy>>(() => !IsDetected);
-    //     _fsm.AddTransition<DetectState<Enemy>, CreatureMoveToTargetState<Enemy>>(() =>
-    //         IsDetected && CanChaseTarget);
-    //     _fsm.AddTransition<CreatureMoveToTargetState, DetectState<Enemy>>(() =>
-    //         IsDetected && !CanChaseTarget);
-    //     _fsm.AddTransition<CreatureMoveToTargetState<Enemy>, AttackState<Enemy>>(() => CanAttack);
-    //     _fsm.AddTransition<AttackState<Enemy>, CreatureMoveToTargetState<Enemy>>(() =>
-    //         !CanAttack && CanChaseTarget); 
-    // }
+    protected override void AddTransition()
+    {
+        base.AddTransition();
+        _fsm.AddTransition<IdleState, DetectState>(() => IsDetected);
+        _fsm.AddTransition<DetectState, IdleState>(() => !IsDetected);
+        _fsm.AddTransition<DetectState, CreatureMoveToTargetState>(() =>
+            IsDetected && CanChaseTarget);
+        _fsm.AddTransition<CreatureMoveToTargetState, DetectState>(() =>
+            IsDetected && !CanChaseTarget);
+        _fsm.AddTransition<CreatureMoveToTargetState, EntityAttackState>(() => CanAttack);
+        _fsm.AddTransition<EntityAttackState, CreatureMoveToTargetState>(() =>
+            !CanAttack && CanChaseTarget); 
+    }
 
     protected override void AddStates()
     {
         base.AddStates();
+        _fsm.AddState<IdleState>();
+        _fsm.AddState<DetectState>();
+        _fsm.AddState<CreatureMoveToTargetState>();
+        _fsm.AddState<EntityAttackState>();
+        
+        _fsm.SetStartState<IdleState>();
     }
-
 }
